@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cek Resi</title>
+
+<style>
+body{
+    margin:0;
+    background:#f5f7fb;
+    font-family:Arial,sans-serif;
+}
+.container{
+    max-width:700px;
+    margin:50px auto;
+    background:#fff;
+    border-radius:15px;
+    padding:25px;
+    box-shadow:0 10px 30px rgba(0,0,0,.1);
+}
+h2{
+    text-align:center;
+    color:#0d6efd;
+}
+input{
+    width:100%;
+    padding:15px;
+    font-size:18px;
+    border-radius:10px;
+    border:2px solid #0d6efd;
+    outline:none;
+    box-sizing:border-box;
+}
+#loading{
+    display:none;
+    text-align:center;
+    color:#0d6efd;
+    margin:20px;
+}
+.card{
+    margin-top:20px;
+    background:#eef5ff;
+    border-radius:10px;
+    padding:15px;
+}
+.timeline{
+    border-left:3px solid #0d6efd;
+    margin-top:20px;
+    padding-left:15px;
+}
+.item{
+    margin-bottom:20px;
+}
+.item b{
+    color:#0d6efd;
+}
+</style>
+
+</head>
+<body>
+
+<div class="container">
+
+<h2>Cek Resi</h2>
+
+<input
+id="resi"
+placeholder="Masukkan nomor resi..."
+autocomplete="off">
+
+<div id="loading">Sedang mengecek...</div>
+
+<div id="hasil"></div>
+
+</div>
+
+<script>
+
+const APIKEY="82a6d5b15f5176474a83626e554c2a6ac793b8caad3e58d61fe44d09e4ee117d";
+
+let timer;
+
+document.getElementById("resi").addEventListener("input",function(){
+
+clearTimeout(timer);
+
+let resi=this.value.trim();
+
+if(resi.length<8){
+document.getElementById("hasil").innerHTML="";
+return;
+}
+
+timer=setTimeout(()=>{
+cek(resi);
+},800);
+
+});
+
+async function cek(resi){
+
+document.getElementById("loading").style.display="block";
+
+let url=`https://api.binderbyte.com/v1/track?api_key=${APIKEY}&courier=sicepat&awb=${resi}`;
+
+try{
+
+let r=await fetch(url);
+
+let j=await r.json();
+
+document.getElementById("loading").style.display="none";
+
+if(!j.status){
+
+document.getElementById("hasil").innerHTML=
+"<div class='card'>Resi tidak ditemukan.</div>";
+
+return;
+
+}
+
+let d=j.data;
+
+let html=`
+<div class="card">
+
+<h3>Status : ${d.summary.status}</h3>
+
+<p><b>No Resi :</b> ${d.summary.awb}</p>
+
+<p><b>Kurir :</b> ${d.summary.courier}</p>
+
+<p><b>Penerima :</b> ${d.detail.receiver}</p>
+
+<p><b>Pengirim :</b> ${d.detail.shipper}</p>
+
+<p><b>Tujuan Alamat :</b> ${d.detail.destination || "-"}</p>
+
+<div class="timeline">
+`;
+
+d.history.forEach(x=>{
+
+html+=`
+<div class="item">
+<b>${x.date}</b><br>
+${x.desc}
+</div>
+`;
+
+});
+
+html+=`
+</div>
+</div>
+`;
+
+document.getElementById("hasil").innerHTML=html;
+
+}catch(e){
+
+document.getElementById("loading").style.display="none";
+
+document.getElementById("hasil").innerHTML=
+"<div class='card'>Gagal menghubungi server.</div>";
+
+}
+
+}
+
+</script>
+
+</body>
+</html>
